@@ -12,7 +12,12 @@
           "package_name": "com.example.todoapp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "636697542258-ribdls6f4qi1k802ijtd42nrmc450ado.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD3kyRZFW-CovxGMpREYOOOx5VHCenRhiI"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "636697542258-ribdls6f4qi1k802ijtd42nrmc450ado.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

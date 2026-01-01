@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'signup.dart';
+import 'phone_auth.dart'; // Add this import
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -11,21 +12,67 @@ class LoginPage extends StatelessWidget {
     TextEditingController passwordController = TextEditingController();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Login')),
-      body: Padding(
+      appBar: AppBar(
+        title: const Text('Login'),
+        backgroundColor: Colors.amber,
+      ),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: 40),
+            
+            // App Icon/Logo
+            const Icon(
+              Icons.task_alt,
+              size: 80,
+              color: Colors.amber,
+            ),
+            
+            const SizedBox(height: 20),
+            
+            const Text(
+              'Welcome Back!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            
+            const SizedBox(height: 40),
+            
+            // Email Field
             TextField(
               controller: emailController,
-              decoration: const InputDecoration(labelText: 'Email'),
+              decoration: InputDecoration(
+                labelText: 'Email',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                prefixIcon: const Icon(Icons.email),
+              ),
             ),
+            
+            const SizedBox(height: 16),
+            
+            // Password Field
             TextField(
               controller: passwordController,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: InputDecoration(
+                labelText: 'Password',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                prefixIcon: const Icon(Icons.lock),
+              ),
             ),
-            const SizedBox(height: 20),
+            
+            const SizedBox(height: 24),
+            
+            // Email Login Button
             ElevatedButton(
               onPressed: () async {
                 try {
@@ -39,8 +86,65 @@ class LoginPage extends StatelessWidget {
                   );
                 }
               },
-              child: const Text('Login'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.amber,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Login with Email',
+                style: TextStyle(fontSize: 16),
+              ),
             ),
+            
+            const SizedBox(height: 16),
+            
+            // OR Divider
+            Row(
+              children: [
+                Expanded(child: Divider(color: Colors.grey[400])),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    'OR',
+                    style: TextStyle(color: Colors.grey[600]),
+                  ),
+                ),
+                Expanded(child: Divider(color: Colors.grey[400])),
+              ],
+            ),
+            
+            const SizedBox(height: 16),
+            
+            // Phone Login Button
+            OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PhoneAuthPage(),
+                  ),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                side: const BorderSide(color: Colors.amber, width: 2),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.phone, color: Colors.amber),
+              label: const Text(
+                'Login with Phone',
+                style: TextStyle(fontSize: 16, color: Colors.amber),
+              ),
+            ),
+            
+            const SizedBox(height: 24),
+            
+            // Sign Up Button
             TextButton(
               onPressed: () {
                 Navigator.push(
@@ -48,7 +152,10 @@ class LoginPage extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const SignupPage()),
                 );
               },
-              child: const Text('Create Account'),
+              child: const Text(
+                'Don\'t have an account? Sign Up',
+                style: TextStyle(fontSize: 14),
+              ),
             ),
           ],
         ),

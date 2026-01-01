@@ -59,7 +59,7 @@ android {
     namespace "com.example.todoapp"
 
     compileSdk 35
-    ndkVersion flutter.ndkVersion
+    ndkVersion "25.1.8937393"
 
    
     compileOptions {
