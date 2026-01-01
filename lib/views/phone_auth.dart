@@ -13,13 +13,13 @@ class PhoneAuthPage extends StatefulWidget {
 class _PhoneAuthPageState extends State<PhoneAuthPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _otpController = TextEditingController();
-  
+
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  
+
   String _verificationId = '';
   bool _codeSent = false;
   bool _isLoading = false;
-  
+
   @override
   void dispose() {
     _phoneController.dispose();
@@ -31,7 +31,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
   String _formatPhoneNumber(String phone) {
     // Remove all non-digit characters
     String digits = phone.replaceAll(RegExp(r'\D'), '');
-    
+
     // If doesn't start with country code, add Pakistan's +92
     if (!digits.startsWith('92')) {
       // Remove leading 0 if present
@@ -40,7 +40,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
       }
       digits = '92$digits';
     }
-    
+
     return '+$digits';
   }
 
@@ -59,20 +59,20 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
       await _auth.verifyPhoneNumber(
         phoneNumber: formattedPhone,
         timeout: const Duration(seconds: 60),
-        
+
         // Verification completed automatically (Android only)
         verificationCompleted: (PhoneAuthCredential credential) async {
           debugPrint('✅ Auto verification completed');
           await _signInWithCredential(credential);
         },
-        
+
         // Verification failed
         verificationFailed: (FirebaseAuthException e) {
           debugPrint('❌ Verification failed: ${e.message}');
           setState(() => _isLoading = false);
           _showSnackBar('Verification failed: ${e.message}');
         },
-        
+
         // OTP sent successfully
         codeSent: (String verificationId, int? resendToken) {
           debugPrint('📨 OTP sent successfully');
@@ -83,7 +83,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
           });
           _showSnackBar('OTP sent to $formattedPhone');
         },
-        
+
         // Auto-retrieval timeout
         codeAutoRetrievalTimeout: (String verificationId) {
           debugPrint('⏱️ Auto retrieval timeout');
@@ -107,7 +107,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
 
     try {
       debugPrint('🔐 Verifying OTP: ${_otpController.text.trim()}');
-      
+
       final credential = PhoneAuthProvider.credential(
         verificationId: _verificationId,
         smsCode: _otpController.text.trim(),
@@ -121,8 +121,45 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
     }
   }
 
+  // Future<void> _signInWithCredential(PhoneAuthCredential credential) async {
+  //   try {
+  //     final userCredential = await _auth.signInWithCredential(credential);
+  //     final user = userCredential.user;
+
+  //     if (user == null) {
+  //       throw Exception('User is null after sign in');
+  //     }
+
+  //     debugPrint('✅ User signed in: ${user.uid}');
+
+  //     // Create user document in Firestore if it doesn't exist
+  //     final userDoc = FirebaseFirestore.instance.collection('users').doc(user.uid);
+  //     final docSnapshot = await userDoc.get();
+
+  //     if (!docSnapshot.exists) {
+  //       await userDoc.set({
+  //         'uid': user.uid,
+  //         'phoneNumber': user.phoneNumber,
+  //         'createdAt': FieldValue.serverTimestamp(),
+  //       });
+  //       debugPrint('✅ User document created in Firestore');
+  //     }
+
+  //     setState(() => _isLoading = false);
+
+  //     if (mounted) {
+  //       _showSnackBar('Login successful!');
+  //       // Navigation will be handled by StreamBuilder in main.dart
+  //     }
+  //   } catch (e) {
+  //     debugPrint('❌ Error signing in: $e');
+  //     setState(() => _isLoading = false);
+  //     _showSnackBar('Sign in failed: $e');
+  //   }
+  // }
   Future<void> _signInWithCredential(PhoneAuthCredential credential) async {
     try {
+      // Sign in with credential
       final userCredential = await _auth.signInWithCredential(credential);
       final user = userCredential.user;
 
@@ -133,28 +170,28 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
       debugPrint('✅ User signed in: ${user.uid}');
 
       // Create user document in Firestore if it doesn't exist
-      final userDoc = FirebaseFirestore.instance.collection('users').doc(user.uid);
-      final docSnapshot = await userDoc.get();
+      final userDoc =
+          FirebaseFirestore.instance.collection('users').doc(user.uid);
 
-      if (!docSnapshot.exists) {
-        await userDoc.set({
-          'uid': user.uid,
-          'phoneNumber': user.phoneNumber,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-        debugPrint('✅ User document created in Firestore');
-      }
+      // Use set with merge option instead of checking existence first
+      await userDoc.set({
+        'uid': user.uid,
+        'phoneNumber': user.phoneNumber,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)); // ← This merges instead of overwriting
+
+      debugPrint('✅ User document created/updated in Firestore');
 
       setState(() => _isLoading = false);
-      
+
       if (mounted) {
         _showSnackBar('Login successful!');
-        // Navigation will be handled by StreamBuilder in main.dart
+        // Navigation happens automatically via StreamBuilder
       }
     } catch (e) {
       debugPrint('❌ Error signing in: $e');
       setState(() => _isLoading = false);
-      _showSnackBar('Sign in failed: $e');
+      _showSnackBar('Sign in failed: ${e.toString()}');
     }
   }
 
@@ -179,16 +216,16 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 40),
-            
+
             // Icon
             const Icon(
               Icons.phone_android,
               size: 80,
               color: Colors.amber,
             ),
-            
+
             const SizedBox(height: 20),
-            
+
             // Title
             const Text(
               'Phone Verification',
@@ -198,9 +235,9 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            
+
             const SizedBox(height: 10),
-            
+
             Text(
               _codeSent
                   ? 'Enter the 6-digit code sent to your phone'
@@ -211,9 +248,9 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                 color: Colors.grey[600],
               ),
             ),
-            
+
             const SizedBox(height: 40),
-            
+
             // Phone Number Input
             if (!_codeSent) ...[
               TextField(
@@ -229,9 +266,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                   prefixIcon: const Icon(Icons.phone),
                 ),
               ),
-              
               const SizedBox(height: 20),
-              
               ElevatedButton(
                 onPressed: _isLoading ? null : _sendOTP,
                 style: ElevatedButton.styleFrom(
@@ -256,7 +291,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                       ),
               ),
             ],
-            
+
             // OTP Input
             if (_codeSent) ...[
               PinCodeTextField(
@@ -284,9 +319,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                 },
                 onChanged: (value) {},
               ),
-              
               const SizedBox(height: 20),
-              
               ElevatedButton(
                 onPressed: _isLoading ? null : _verifyOTP,
                 style: ElevatedButton.styleFrom(
@@ -310,9 +343,7 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                         style: TextStyle(fontSize: 16),
                       ),
               ),
-              
               const SizedBox(height: 16),
-              
               TextButton(
                 onPressed: _isLoading
                     ? null
@@ -324,7 +355,6 @@ class _PhoneAuthPageState extends State<PhoneAuthPage> {
                       },
                 child: const Text('Change Phone Number'),
               ),
-              
               TextButton(
                 onPressed: _isLoading ? null : _sendOTP,
                 child: const Text('Resend OTP'),
