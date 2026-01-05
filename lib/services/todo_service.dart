@@ -13,7 +13,7 @@ class TodoService {
     if (user == null) return null;
     return _firestore.collection('users').doc(user.uid).collection('todos');
   }
-
+  
   Stream<QuerySnapshot>? getTodosStream() {
     return getUserTodos()?.orderBy('createdAt', descending: true).snapshots();
   }

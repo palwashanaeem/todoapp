@@ -7,9 +7,9 @@ class TodoController extends ChangeNotifier {
   final TodoService _todoService = TodoService();
   bool isUploading = false;
 
-  /// ✅ Typed stream (VERY IMPORTANT)
   Stream<QuerySnapshot> get todosStream {
-    return _todoService.getTodosStream()!;
+    return _todoService.getTodosStream() ??
+        const Stream.empty();
   }
 
   Future<bool> addTodo(String task, File? image) async {
@@ -31,3 +31,4 @@ class TodoController extends ChangeNotifier {
     await _todoService.deleteTodo(docId);
   }
 }
+
