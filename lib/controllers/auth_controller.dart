@@ -1,13 +1,16 @@
 
-// }
 // controllers/auth_controller.dart
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../services/auth_service.dart';
+import '../services/secure_storage_service.dart';
 import '../models/user_model.dart';
 
 class AuthController extends ChangeNotifier {
   final AuthService _authService = AuthService();
+  final SecureStorageService _secureStorage = SecureStorageService();
+
   bool isLoading = false;
   UserModel? _userData;
 
@@ -19,16 +22,23 @@ class AuthController extends ChangeNotifier {
 
   Future<void> loadUserData() async {
     if (isLoading) return;
-    
+
     try {
       _userData = await _authService.getUserData();
-      if (_userData == null) {
+
+      if (_userData != null) {
+        // 🔐 Save minimal secure snapshot
+        await _secureStorage.saveUser(
+          userId: _userData!.uid,
+          email: _userData!.email ?? '',
+        );
+      } else {
         await Future.delayed(const Duration(milliseconds: 500));
       }
     } catch (e) {
       debugPrint("Error loading user data: $e");
     }
-    
+
     notifyListeners();
   }
 
@@ -62,7 +72,7 @@ class AuthController extends ChangeNotifier {
     return result;
   }
 
-  // THIS IS THE PHONE VERIFICATION METHOD - MAKE SURE IT'S HERE
+  // 📱 Phone verification
   Future<void> verifyPhoneNumber({
     required String phoneNumber,
     required Function(String) onCodeSent,
@@ -81,15 +91,14 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  // THIS IS THE OTP VERIFICATION METHOD - MAKE SURE IT'S HERE
   Future<bool> verifyOTP(String verificationId, String otp) async {
     try {
       final result = await _authService.verifyOTP(verificationId, otp);
-      
+
       if (result) {
         await loadUserData();
       }
-      
+
       return result;
     } catch (e) {
       debugPrint("Error verifying OTP: $e");
@@ -104,7 +113,6 @@ class AuthController extends ChangeNotifier {
     final result = await _authService.completeProfile(name, email);
 
     if (result) {
-      // Update local state immediately
       if (_userData != null) {
         _userData = UserModel(
           uid: _userData!.uid,
@@ -126,6 +134,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() async {
     await _authService.logout();
+    await _secureStorage.clear(); // 🔐 clear secure storage
     _userData = null;
     notifyListeners();
   }

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,10 +6,11 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:provider/provider.dart';
 import 'controllers/auth_controller.dart';
 import 'controllers/todo_controller.dart';
+import 'services/connectivity_service.dart';
 import 'services/notification_helper.dart';
+import 'services/secure_storage_service.dart';
 import 'views/Homepage.dart';
 import 'views/login.dart';
-import 'views/splash_screen.dart';
 import 'views/complete_profile.dart';
 
 // Background message handler (must be top-level function)
@@ -30,7 +30,7 @@ void main() async {
 
     // Initialize App Check (with debug provider for development)
     await FirebaseAppCheck.instance.activate(
-      androidProvider: AndroidProvider.debug, // Use .playIntegrity for production
+      androidProvider: AndroidProvider.debug,
       appleProvider: AppleProvider.appAttest,
     );
     debugPrint('✅ App Check activated');
@@ -58,8 +58,20 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Initialize ConnectivityService first
+        ChangeNotifierProvider(create: (_) => ConnectivityService()),
+        
+        // Then AuthController
         ChangeNotifierProvider(create: (_) => AuthController()),
-        ChangeNotifierProvider(create: (_) => TodoController()),
+        
+        // TodoController depends on ConnectivityService
+        ChangeNotifierProxyProvider<ConnectivityService, TodoController>(
+          create: (context) => TodoController(
+            Provider.of<ConnectivityService>(context, listen: false),
+          ),
+          update: (context, connectivityService, previous) =>
+              previous ?? TodoController(connectivityService),
+        ),
       ],
       child: MaterialApp(
         title: 'MY TODO APP!',
@@ -68,8 +80,7 @@ class MyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.amber),
           useMaterial3: true,
         ),
-        // home: const AuthWrapper(),
-        home: const SplashScreen(nextScreen: AuthWrapper()),
+        home: const AuthWrapper(),
       ),
     );
   }
@@ -99,7 +110,6 @@ class _AuthWrapperState extends State<AuthWrapper> {
     FirebaseAuth.instance.authStateChanges().listen((User? user) {
       if (user != null) {
         debugPrint('👤 User logged in: ${user.uid}');
-        // Refresh and save FCM token to Firestore
         NotificationHelper.refreshFCMToken();
       } else {
         debugPrint('👤 User logged out');
